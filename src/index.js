@@ -1,40 +1,9 @@
-// https://lts33.net/elearn/servlet/elearn.Awcour?coref=CO000000534
+import { resolve } from './lib/resolve.js';
 
-import * as libbase from "./lib/base.js";
-import * as libelearn from "./lib/elearn.js";
-
-gopeed.events.onResolve(async function(ctx) {
-
-  let [name, files] = await handleElearn(ctx)
-
-  ctx.res = {
-    name: name,
-    files: files,
-  };
-});
-
-// 课程列表
-async function handleElearn(ctx) {
-  const elearnWebUrl = ctx.req.url;
-
-  const elearnWebHtml = await libbase.FetchWebHtml(elearnWebUrl, gopeed.settings);
-
-  const [hubName, elearnList] = libelearn.ParserDownloadUrlList(elearnWebHtml);
-
-  let files = [];
-  for (var i = 0; i < elearnList.length; i++) {
-    let item = elearnList[i];
-
-    let name = item["name"] + ".mp3";
-    let url = item["url"];
-
-    let file = {
-      name: name,
-      req: {
-        url: url,
-      },
-    };
-    files.push(file);
+gopeed.events.onResolve(async ctx => {
+  try {
+    ctx.res = await resolve(ctx.req.url, gopeed.settings);
+  } catch (error) {
+    throw new MessageError(error.message || '良友课程解析失败');
   }
-  return [hubName, files];
-}
+});

@@ -4,7 +4,7 @@
   "title": "良友圣经学院课程下载",
   "description": "良友(https://lts33.net/) 插件",
   "icon": "logo.png",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "homepage": "https://github.com/sincerefly/gopeed-extension-liangyou",
   "repository": {
     "url": "https://github.com/sincerefly/gopeed-extension-liangyou"
@@ -13,7 +13,9 @@
     {
       "event": "onResolve",
       "match": {
-        "urls": ["*://lts33.net/*"]
+        "urls": [
+          "*://lts33.net/elearn/servlet/elearn.Awcour*"
+        ]
       },
       "entry": "dist/index.js"
     }
