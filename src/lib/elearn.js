@@ -1,39 +1,28 @@
-import * as cheerio from "cheerio";
+import * as cheerio from 'cheerio/slim';
+import { httpUrl, safeName, uniqueNames } from './base.js';
 
-// 从 HTML 页面中解析出歌曲列表
-export function ParserDownloadUrlList(webHtml) {
-  // 使用 cheerio 加载网页内容
-  const $ = cheerio.load(webHtml);
-
-  const subject = $("a.icon.icon-left.pull-left").text().trim(); // 启航课程
-  const title = $("title").text().trim(); // 灵修默想与应用
-  const hubName = subject + "-" + title; // 启航课程-灵修默想与应用
-
-  // throw new MessageError(hubName);
-
-  // 获取 <div class="songs mt5"> 内的 <table> 下所有 <tr> 元素
-  const liElements = $("li.cour");
-
-  // 遍历并输出每个<tr>元素
-  let list = [];
-  liElements.each((i, element) => {
-
-    /*
-        <li class='cour'>
-            <div class='col8'><a external='' href='https://lts33.net/elearn/servlet/elearn.Awless?lsref=LS000007166' class='cour'>第一课 简介</a></div>
-            <div class='col10 right'>
-            <a href='http://sp1.lyxyapp.com/mp3/qihang/mavnb/mavnb001.mp3?dl=1' ><img src='/images/app/jc_download.png' style='width:50%;padding-top:15px;'></a>
-            <div>
-        </li>
-    */
-    let name = $(element).find("a.cour").text().trim();
-    let url = $(element).find("a").last().attr("href").trim();
-
-    let item = {
-      name: name,
-      url: url,
-    };
-    list.push(item);
+export function parseCourse(html, pageUrl) {
+  const $ = cheerio.load(html);
+  const subject = $('a.icon.icon-left.pull-left').first().text().trim();
+  const title = $('title').text().trim();
+  const name = safeName([subject, title].filter(Boolean).join('-'), '良友圣经学院课程');
+  const files = [];
+  const seen = new Set();
+  $('li.cour').each((_, row) => {
+    const lesson = $(row).find('a.cour').first().text().trim();
+    // Locate an actual audio link instead of depending on anchor order.
+    let media;
+    $(row).find('a[href]').each((_, anchor) => {
+      const url = httpUrl($(anchor).attr('href'), pageUrl);
+      if (!media && url && /\.mp3$/i.test(url.pathname)) media = url;
+    });
+    if (!media || seen.has(media.href)) return;
+    seen.add(media.href);
+    files.push({
+      name: `${safeName(lesson, `课程-${files.length + 1}`)}.mp3`,
+      req: { url: media.href, labels: { liangyou: 'course' } },
+    });
   });
-  return [hubName, list];
+  if (!files.length) throw new Error('未找到课程音频下载地址，请确认课程链接或网页结构');
+  return { name, files: uniqueNames(files) };
 }
